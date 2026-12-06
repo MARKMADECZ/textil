@@ -67,7 +67,7 @@ const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity
 const crumbLd = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Katalog textilu', item: BASE + '/' }, { '@type': 'ListItem', position: 2, name: 'Ceník potisku', item: BASE + '/cenik-potisku/' }] };
 
 const body = `<nav class="bc" aria-label="Drobečková navigace"><a href="${BASE}/">Katalog textilu</a> › <span>Ceník potisku</span></nav>
-<h1>Ceník potisku textilu – sítotisk, DTF, DTG</h1>
+<h1>Ceník potisku textilu – sítotisk a DTF</h1>
 <p>Cena potisku se počítá za každé místo potisku a klesá podle počtu stejných potisků v objednávce. Níže najdete orientační ceny za jeden potisk bez DPH i s DPH. Cenu textilu vidíte u každého modelu v <a href="${BASE}/">katalogu textilu</a>.</p>
 
 <h2>Ceny za jeden potisk podle velikosti a množství</h2>
@@ -95,7 +95,7 @@ ${tab}
 </tbody></table>
 
 <h2>Technologie potisku</h2>
-<p>Podle motivu, materiálu a počtu kusů doporučíme nejvhodnější technologii: <a href="${MAIN}/technologie-potisku/#mm-card-sito">sítotisk</a> pro větší série, <a href="${MAIN}/technologie-potisku/#mm-card-dtf">DTF</a> pro plnobarevné motivy a menší počty, <a href="${MAIN}/technologie-potisku/#mm-card-dtg">DTG</a> pro detailní fotografické motivy. Více na stránce <a href="${MAIN}/technologie-potisku/">technologie potisku</a>.</p>
+<p>Podle motivu, materiálu a počtu kusů doporučíme nejvhodnější technologii: <a href="${MAIN}/technologie-potisku/#mm-card-sito">sítotisk</a> pro větší série a <a href="${MAIN}/technologie-potisku/#mm-card-dtf">DTF</a> pro plnobarevné motivy, fotografie a menší počty. Více na stránce <a href="${MAIN}/technologie-potisku/">technologie potisku</a>.</p>
 
 <h2>Časté dotazy k ceně potisku</h2>
 ${faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('\n')}
@@ -107,7 +107,7 @@ const mainOpen = idx.indexOf('<main class="wrap">');
 const mainClose = idx.indexOf('</main>');
 let head = idx.slice(0, mainOpen);
 const tail = idx.slice(mainClose);
-const title = 'Ceník potisku textilu od 5 kusů – sítotisk, DTF, DTG | Markmade';
+const title = 'Ceník potisku textilu od 5 kusů – sítotisk a DTF | Markmade';
 const desc = `Ceník potisku textilu: potisk 10 × 10 cm od ${kc(small50)}, A4 od ${kc(price(pt.rows.length - 1, 1))}. Ceny podle počtu stejných potisků, drobná grafická podpora v ceně.`;
 const canonical = BASE + '/cenik-potisku/';
 head = head
