@@ -55,14 +55,14 @@ function relatedMain(p) {
   if (BRAND_PAGES[p.brand]) l.push([BRAND_PAGES[p.brand], `${p.brand} s potiskem`]);
   l.push(...(MAIN_LINKS[p.cat] || []), ...tags.map((t) => TAG_LINKS[t]).filter(Boolean));
   if (p.cat === 'Trička') l.push(['jaka-gramaz-tricka', 'Jakou gramáž zvolit'], ['jak-vybrat-velikost-tricka', 'Jak vybrat velikost']);
-  l.push(['cena-potisku-tricek', 'Ceník potisku'], ['rozdil-dtg-a-sitotisku', 'DTF, nebo sítotisk?'], ['co-je-dtf-tisk', 'Co je DTF tisk'], ['jak-prat-potistene-tricko', 'Jak prát potištěné tričko']);
+  l.push(['cena-potisku-tricek', 'Ceník potisku'], ['rozdil-dtg-a-sitotisku', 'DTG, DTF, nebo sítotisk?'], ['co-je-dtf-tisk', 'Co je DTF tisk'], ['jak-prat-potistene-tricko', 'Jak prát potištěné tričko']);
   const seen = new Set();
   return l.filter(([s]) => !seen.has(s) && seen.add(s)).slice(0, 10);
 }
 function mainLinks(p) {
   return relatedMain(p).map(([s, t]) => `<a href="${MAIN}/${s}/">${esc(t)}</a>`).join(' · ');
 }
-// ---------- doporučení potisku podle materiálu (web bez DTG od 6. 12. 2026) ----------
+// ---------- doporučení potisku podle materiálu (DTG jen na 100% bavlnu) ----------
 const isCotton100 = (mat) => /100\s*%\s*(?:\p{L}+\s+){0,3}bavln/iu.test(mat || '') && !/polyester|elastan|viskóz|polyamid/i.test(mat || '');
 const isSynthetic = (mat) => /polyester|polyamid|elastan|softshell/i.test(mat || '');
 function techAdvice(p) {
@@ -73,8 +73,9 @@ function techAdvice(p) {
   const parts = [];
   if (ok('sítotisk')) parts.push('sítotisk pro logo nebo jednodušší motiv ve větším počtu kusů');
   if (ok('DTF')) parts.push(`DTF pro barevné motivy a detaily už od 5 kusů${isSynthetic(mat) ? ' – pružný potisk drží i na syntetických vláknech' : ''}`);
+  if (ok('DTG') && c100) parts.push('DTG pro fotky a jemné detaily s měkkým omakem');
   if (!parts.length) return '';
-  const lead = c100 ? `${p.full} je ze 100% bavlny, takže se hodí pro sítotisk i DTF` : mat ? `${p.full} je z materiálu ${lcFirst(mat.replace(/\s+/g, ' '))}` : `Pro ${p.full} doporučujeme`;
+  const lead = c100 ? `${p.full} je ze 100% bavlny, takže se hodí pro všechny naše technologie` : mat ? `${p.full} je z materiálu ${lcFirst(mat.replace(/\s+/g, ' '))}${isSynthetic(mat) ? ', DTG proto nedoporučujeme (je určené jen pro 100% bavlnu)' : ''}` : `Pro ${p.full} doporučujeme`;
   return `${lead}: ${parts.join(', ')}.`;
 }
 const USE = { 'u:fir': 'firemní a reprezentativní oblečení', 'u:pro': 'akce a reklamní kampaně', 'u:spo': 'sport a pohyb', 'u:out': 'ven a do nepohody', 'u:pra': 'pracovní provoz', 'u:det': 'děti, školy a kroužky' };
@@ -413,7 +414,7 @@ ${p.specp ? `<p>${esc(p.specp)}</p>` : ''}
 <ul class="sw">${sw}</ul>
 ${advice ? `
 <h2>Jaký potisk zvolit</h2>
-<p>${esc(advice)} Nevíte si rady? Porovnejte <a href="${MAIN}/rozdil-dtg-a-sitotisku/">DTF a sítotisk</a> nebo nám napište.</p>` : ''}
+<p>${esc(advice)} Nevíte si rady? Porovnejte <a href="${MAIN}/rozdil-dtg-a-sitotisku/">DTG, DTF a sítotisk</a> nebo nám napište.</p>` : ''}
 
 <h2>Cena textilu podle množství</h2>
 ${tiersTable}
@@ -527,7 +528,7 @@ function write(rel, content) {
     const brandLinks = `<p>${brands.map((b) => `<a class="badge" href="/${c.slug}/${slugify(b)}/">${esc(b)} (${items.filter((p) => p.brand === b).length})</a>`).join('')}</p>`;
     urls.push(...writeList(`/${c.slug}/`, {
       title: `${c.h1} od 5 kusů | Markmade`,
-      desc: trunc(`${c.h1} od 5 kusů. ${items.length} modelů, ceny textilu i potisku u každého. Sítotisk a DTF z vlastní dílny.`, 158),
+      desc: trunc(`${c.h1} od 5 kusů. ${items.length} modelů, ceny textilu i potisku u každého. Sítotisk, DTF i DTG z vlastní dílny.`, 158),
       h1: c.h1,
       introHtml: `<p>Vyberte si ${esc(c.noun)} z nabídky značek ${esc(brands.join(', '))}. U každého modelu najdete parametry, barvy, ceny textilu podle množství i ceník potisku. Zakázky realizujeme od 5 kusů ve vlastní tiskové výrobě.</p><p>${c.main ? `<a href="${c.main}">Více o potisku: ${esc(c.noun)}</a> · ` : ''}<a href="${c.catalog}">Celá kategorie v online katalogu s filtry</a></p>`,
       extraHtml: `<h2>Značky</h2>${brandLinks}<h2>Modely</h2>`,
@@ -537,7 +538,7 @@ function write(rel, content) {
       const bi = items.filter((p) => p.brand === b);
       urls.push(...writeList(`/${c.slug}/${slugify(b)}/`, {
         title: [`${c.name} ${b} s potiskem od 5 kusů | Markmade`, `${c.name} ${b} s potiskem | Markmade`, `${c.name} ${b} | Markmade`].find((x) => x.length <= 62),
-        desc: trunc(`${c.name} značky ${b} s potiskem od 5 kusů. ${bi.length} ${plural(bi.length, 'model', 'modely', 'modelů')}, ceny textilu i potisku hned. Sítotisk a DTF z vlastní dílny.`, 158),
+        desc: trunc(`${c.name} značky ${b} s potiskem od 5 kusů. ${bi.length} ${plural(bi.length, 'model', 'modely', 'modelů')}, ceny textilu i potisku hned. Sítotisk, DTF a DTG z vlastní dílny.`, 158),
         h1: `${c.name} ${b} s potiskem`,
         introHtml: `<p>Nabízíme ${bi.length} ${plural(bi.length, 'model', 'modely', 'modelů')} značky ${esc(b)} v kategorii ${esc(c.name.toLowerCase())}. Vyberte si a zjistěte cenu textilu podle množství i cenu potisku.</p>${BRAND_PAGES[b] ? `<p><a href="${MAIN}/${BRAND_PAGES[b]}/">Vše o textilu ${esc(b)} s potiskem</a>${c.main ? ` · <a href="${c.main}">Více o potisku: ${esc(c.noun)}</a>` : ''}</p>` : ''}`,
         crumbs: [{ name: 'Katalog textilu', url: BASE + '/' }, { name: c.name, url: `${BASE}/${c.slug}/` }, { name: b, url: `${BASE}/${c.slug}/${slugify(b)}/` }], items: bi,
@@ -552,7 +553,7 @@ function write(rel, content) {
     h.n = items.length;
     urls.push(...writeList(`/${h.slug}/`, {
       title: `${h.h1.replace(' a logem', '')} od 5 kusů | Markmade`.replace(/^(.{0,200})$/, '$1'),
-      desc: trunc(`${h.h1} od 5 kusů. ${items.length} modelů, ceny textilu i potisku u každého. Vlastní dílna: sítotisk a DTF.`, 158),
+      desc: trunc(`${h.h1} od 5 kusů. ${items.length} modelů, ceny textilu i potisku u každého. Vlastní dílna: sítotisk, DTF a DTG.`, 158),
       h1: h.h1,
       introHtml: `<p>${esc(h.intro)}</p><p>${h.main ? `<a href="${h.main}">Více o službě na hlavním webu</a> · ` : ''}<a href="${h.catalog}">Filtrovat v online katalogu</a></p>`,
       extraHtml: '<h2>Modely</h2>',
@@ -572,7 +573,7 @@ function write(rel, content) {
     canonical: BASE + '/', ogImage: all[0].img,
     ld: [{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Markmade – katalog textilu k potisku', url: BASE + '/', publisher: { '@type': 'Organization', name: 'Markmade', legalName: 'Mark made agency s.r.o.', url: MAIN + '/' } }],
     body: `<h1>Katalog textilu k potisku od 5 kusů</h1>
-<p>Vyberte trička, mikiny, polokošile, bundy, čepice nebo pracovní oděvy – celkem ${all.length} modelů. U každého najdete parametry, barvy, ceny textilu podle množství a ceník potisku. Potisk provádíme ve vlastní dílně sítotiskem a DTF.</p>
+<p>Vyberte trička, mikiny, polokošile, bundy, čepice nebo pracovní oděvy – celkem ${all.length} modelů. U každého najdete parametry, barvy, ceny textilu podle množství a ceník potisku. Potisk provádíme ve vlastní dílně sítotiskem, DTF i DTG.</p>
 <p><a class="btn" href="${MAIN}/onlinekatalog/">Otevřít online katalog s filtry</a><a class="btn alt" href="${MAIN}/kontakt/">Nezávazná poptávka</a></p>
 <ul class="cards">${catCards}</ul>
 <h2>Podle použití</h2>
