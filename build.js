@@ -343,7 +343,7 @@ function productPage(p, all) {
   const exAt = (q) => ex.find((r) => r.q === q);
   const priceFaq = exAt(10) && exAt(50) ? `Při 10 kusech vychází kus s potiskem na ${kc(exAt(10).per)}, při 50 kusech na ${kc(exAt(50).per)} bez DPH (textil v nejlevnější barvě, potisk ${p.x.print.cols[0] || 'loga'}${exHasBack ? ` a ${p.x.print.cols[a4i]} na zádech` : ''}). Přesnou cenu podle barvy a velikostí ukáže online katalog.` : '';
   const faqs = [
-    [`Od kolika kusů ${p.full} s potiskem vyrobíte?`, 'Od 10 kusů celkem. Modely, barvy i velikosti můžete libovolně kombinovat, od jednoho modelu stačí 1 kus.'],
+    [`Od kolika kusů ${p.full} s potiskem vyrobíte?`, 'Od 10 kusů celkem a zároveň od 1 500 Kč bez DPH za textil s potiskem. Modely, barvy i velikosti můžete libovolně kombinovat, od jednoho modelu stačí 1 kus.'],
     [`Jaký potisk je na ${p.full} nejlepší?`, `${advice || (p.x.techs ? `Tento model je vhodný pro: ${p.x.techs}.` : '')} Nejvhodnější technologii doporučíme podle motivu a počtu kusů.`.trim()],
     priceFaq ? [`Kolik stojí ${p.full} s potiskem?`, priceFaq] : null,
     p.x.sizes ? [`V jakých velikostech je ${p.full}?`, `Ve velikostech ${p.x.sizes}. Do nejmenší objednávky 10 kusů se počítá všechen textil dohromady.`] : null,
@@ -383,7 +383,7 @@ function productPage(p, all) {
   ];
 
   const tiersTable = t.length ? `<table><thead><tr><th>Množství (stejný model)</th><th>Cena za kus bez DPH</th><th>Cena za kus s DPH</th></tr></thead><tbody>${t.map((x) => `<tr><td>${x.from}${x.to ? '–' + x.to : '+'} ks</td><td>${x.from_ ? 'od ' : ''}${kc(x.net)}</td><td>${x.from_ ? 'od ' : ''}${kc(x.gross)}</td></tr>`).join('')}<tr><td>100+ ks</td><td colspan="2">individuální nabídka</td></tr></tbody></table>` : '';
-  const printTable = p.x.print.rows.length ? `<table><thead><tr><th>Počet stejných potisků</th>${p.x.print.cols.map((c2) => `<th>${esc(c2)}</th>`).join('')}</tr></thead><tbody>${p.x.print.rows.map((r) => `<tr><td>${r.range} ks</td>${r.vals.map((v) => `<td>${kc(v)}</td>`).join('')}</tr>`).join('')}<tr><td>100+ ks</td><td colspan="${p.x.print.cols.length}">individuální nabídka</td></tr></tbody></table>` : '';
+  const printTable = p.x.print.rows.length ? `<table><thead><tr><th>Počet stejných potisků</th>${p.x.print.cols.map((c2) => `<th>${esc(c2)}</th>`).join('')}</tr></thead><tbody>${(p.x.print.small ? [p.x.print.small] : []).concat(p.x.print.rows).map((r) => `<tr><td>${r.range} ks</td>${r.vals.map((v) => `<td>${kc(v)}</td>`).join('')}</tr>`).join('')}<tr><td>100+ ks</td><td colspan="${p.x.print.cols.length}">individuální nabídka</td></tr></tbody></table>` : '';
   const exTable = ex.length ? `<table><thead><tr><th>Počet kusů</th><th>Textil</th><th>Potisk ${esc(p.x.print.cols[0] || '')}</th>${exHasBack ? `<th>Potisk ${esc(p.x.print.cols[a4i])}</th>` : ''}<th>Cena kusu</th><th>Celkem bez DPH</th></tr></thead><tbody>${ex.map((r) => `<tr><td>${r.q} ks</td><td>${kc(r.textil)}</td><td>${kc(r.p1)}</td>${exHasBack ? `<td>${kc(r.p2)}</td>` : ''}<td><b>${kc(r.per)}</b></td><td>${kc(r.total)}</td></tr>`).join('')}</tbody></table>` : '';
   const placeList = p.x.placements.length ? `<ul>${p.x.placements.map((x) => `<li>${esc(x.name)} (${esc(x.size)})${x.net == null ? '' : ` – od ${kc(x.net)} bez DPH za kus`}</li>`).join('')}</ul>` : '';
   const specs = Object.entries(p.spec).filter(([k]) => k !== 'Kód modelu').map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('') + `<dt>Kód modelu</dt><dd>${esc(p.id)}</dd>` + (p.x.sizes ? `<dt>Velikosti</dt><dd>${esc(p.x.sizes)}</dd>` : '') + (p.x.techs ? `<dt>Vhodné pro potisk</dt><dd>${esc(p.x.techs)}</dd>` : '');
@@ -402,7 +402,7 @@ ${t5 ? `<p class="price">od ${kc(t5.net)} <small>za kus textilu bez DPH při odb
 ${intro(p).map((s) => `<p>${esc(s)}</p>`).join('\n')}
 ${use ? `<p>${esc(use)}</p>` : ''}
 <p><a class="btn" href="${p.catalogUrl}">Vybrat barvy a poptat v katalogu</a><a class="btn alt" href="${MAIN}/kontakt/">Nezávazná poptávka</a></p>
-<p class="note">Cena textilu je uvedena od nejlevnější barvy a platí za kus bez DPH a bez potisku. Přesnou cenu podle barvy a velikostí vidíte v online katalogu. Zakázky realizujeme od 10 kusů celkem, modely, barvy i velikosti lze libovolně kombinovat.</p>
+<p class="note">Cena textilu je uvedena od nejlevnější barvy a platí za kus bez DPH a bez potisku. Přesnou cenu podle barvy a velikostí vidíte v online katalogu. Zakázky realizujeme od 10 kusů celkem (nejméně 1 500 Kč bez DPH), modely, barvy i velikosti lze libovolně kombinovat.</p>
 </div>
 </div>
 

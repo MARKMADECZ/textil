@@ -51,7 +51,7 @@ if (!pt) {
 if (!pt) throw new Error('Ceník potisku nenalezen v datech katalogu');
 const sizeName = (c) => (/A3/.test(c) ? 'A3 (28,5 × 42 cm)' : /A4/.test(c) ? 'A4 (21 × 28,5 cm)' : '10 × 10 cm');
 const vat = (n) => Math.round(n * 1.21);
-const tab = `<table><thead><tr><th>Počet stejných potisků</th>${pt.cols.map((c) => `<th>${esc(sp ? c : sizeName(c))}</th>`).join('')}</tr></thead><tbody>${pt.rows.map((r) => `<tr><td>${r.range} ks</td>${r.vals.map((v) => `<td>${kc(v)}<br><small>${kc(vat(v))} s DPH</small></td>`).join('')}</tr>`).join('')}<tr><td>100+ ks</td><td colspan="${pt.cols.length}">individuální nabídka</td></tr></tbody></table>`;
+const tab = `<table><thead><tr><th>Počet stejných potisků</th>${pt.cols.map((c) => `<th>${esc(sp ? c : sizeName(c))}</th>`).join('')}</tr></thead><tbody>${(pt.small ? [pt.small] : []).concat(pt.rows).map((r) => `<tr><td>${r.range} ks</td>${r.vals.map((v) => `<td>${kc(v)}<br><small>${kc(vat(v))} s DPH</small></td>`).join('')}</tr>`).join('')}<tr><td>100+ ks</td><td colspan="${pt.cols.length}">individuální nabídka</td></tr></tbody></table>`;
 const price = (rowIdx, colIdx) => pt.rows[rowIdx].vals[colIdx];
 const small5 = price(0, 0), a4_5 = price(0, 1), a3_5 = price(0, 2);
 const small50 = price(pt.rows.length - 1, 0);
@@ -61,7 +61,8 @@ const faq = [
   ['Kolik stojí potisk jednoho místa na triku?', `Potisk 10 × 10 cm stojí od ${kc(small50)} za kus při 50 a více stejných potiscích, při 5–9 kusech ${kc(small5)}. Větší motiv A4 vychází na ${kc(a4_5)} při 5–9 kusech a motiv A3 na ${kc(a3_5)}. Ceny jsou bez DPH.`],
   ['Počítá se cena potisku podle počtu kusů, nebo podle počtu stejných potisků?', `Podle počtu stejných potisků v celé zakázce. Pokud potisknete stejným logem 35 kusů různých modelů, použije se pásmo ${pt.rows[2].range} ks. Každé místo potisku (hruď, záda, rukáv) se počítá zvlášť.`],
   ['Kolik stojí grafická příprava?', 'Drobná grafická podpora je v ceně: logo zkontrolujeme, připravíme pro tisk a pošleme náhled ke schválení. Větší úpravy nebo překreslení loga naceníme předem.'],
-  ['Od kolika kusů potisk děláte?', 'Od 10 kusů celkem, modely, barvy i velikosti lze libovolně kombinovat. Pro zakázky od 100 kusů připravíme individuální nabídku.'],
+  ['Od kolika kusů potisk děláte?', 'Od 10 kusů celkem a zároveň od 1 500 Kč bez DPH za textil s potiskem. Modely, barvy i velikosti lze libovolně kombinovat. Pro zakázky od 100 kusů připravíme individuální nabídku.'],
+  ...(pt.small ? [['Kolik stojí potisk jmen a čísel na dresy?', `Na každém kusu je jiný motiv, proto platí cena za ${pt.small.range} ks: ${kc(pt.small.vals[1])} za jméno a číslo na zádech (A4) nebo ${kc(pt.small.vals[0])} za malé jméno do 10 × 10 cm. Ceny jsou za kus bez DPH. Seznam jmen a velikostí vložíte přímo v online katalogu.`]] : []),
 ];
 const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) };
 const crumbLd = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Katalog textilu', item: BASE + '/' }, { '@type': 'ListItem', position: 2, name: 'Ceník potisku', item: BASE + '/cenik-potisku/' }] };
