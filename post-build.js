@@ -61,7 +61,7 @@ const faq = [
   ['Kolik stojí potisk jednoho místa na triku?', `Potisk 10 × 10 cm stojí od ${kc(small50)} za kus při 50 a více stejných potiscích, při 5–9 kusech ${kc(small5)}. Větší motiv A4 vychází na ${kc(a4_5)} při 5–9 kusech a motiv A3 na ${kc(a3_5)}. Ceny jsou bez DPH.`],
   ['Počítá se cena potisku podle počtu kusů, nebo podle počtu stejných potisků?', `Podle počtu stejných potisků v celé zakázce. Pokud potisknete stejným logem 35 kusů různých modelů, použije se pásmo ${pt.rows[2].range} ks. Každé místo potisku (hruď, záda, rukáv) se počítá zvlášť.`],
   ['Kolik stojí grafická příprava?', 'Drobná grafická podpora je v ceně: logo zkontrolujeme, připravíme pro tisk a pošleme náhled ke schválení. Větší úpravy nebo překreslení loga naceníme předem.'],
-  ['Od kolika kusů potisk děláte?', 'Od 5 kusů od každého modelu a barvy, velikosti lze libovolně kombinovat. Pro zakázky od 100 kusů připravíme individuální nabídku.'],
+  ['Od kolika kusů potisk děláte?', 'Od 10 kusů celkem, modely, barvy i velikosti lze libovolně kombinovat. Pro zakázky od 100 kusů připravíme individuální nabídku.'],
 ];
 const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) };
 const crumbLd = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Katalog textilu', item: BASE + '/' }, { '@type': 'ListItem', position: 2, name: 'Ceník potisku', item: BASE + '/cenik-potisku/' }] };
@@ -107,7 +107,7 @@ const mainOpen = idx.indexOf('<main class="wrap">');
 const mainClose = idx.indexOf('</main>');
 let head = idx.slice(0, mainOpen);
 const tail = idx.slice(mainClose);
-const title = 'Ceník potisku textilu od 5 kusů – sítotisk, DTF, DTG | Markmade';
+const title = 'Ceník potisku textilu od 10 kusů – sítotisk, DTF, DTG | Markmade';
 const desc = `Ceník potisku textilu: potisk 10 × 10 cm od ${kc(small50)}, A4 od ${kc(price(pt.rows.length - 1, 1))}. Ceny podle počtu stejných potisků, drobná grafická podpora v ceně.`;
 const canonical = BASE + '/cenik-potisku/';
 head = head
