@@ -428,7 +428,7 @@ ${(placeList || printTable) ? `<h2>Ceník potisku</h2>
 ${placeList ? `<h3>Možná umístění</h3>${placeList}` : ''}
 ${printTable}` : `<h2>Potisk</h2>
 <p>Cenu potisku pro tento model potvrdíme v nezávazné nabídce. Potisk provádíme ve vlastní dílně od 5 kusů.</p>`}
-<p class="note">Drobná grafická podpora je v ceně. Firmám (B2B) a objednávkám od 100 kusů potisk naceníme na míru.</p>
+<p class="note">Drobná grafická podpora je v ceně. Ceník platí stejně pro firmy i jednotlivce, od 100 kusů potisk naceníme na míru.</p>
 
 <h2>Časté dotazy k ${esc(p.full)}</h2>
 ${faqs.map(([qq, a]) => `<details><summary>${esc(qq)}</summary><p>${esc(a)}</p></details>`).join('\n')}

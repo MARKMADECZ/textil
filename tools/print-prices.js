@@ -11,7 +11,7 @@ function printTable(policy) {
   if (!Array.isArray(sizes) || sizes.length !== 3 ||
       !sizes.every((size) => typeof size === 'string' && size.trim()) ||
       !Array.isArray(tiers) || tiers.length !== 4 || inq !== 100 ||
-      !tiers.every((tier, i) => Array.isArray(tier) && tier[0] === [5, 10, 20, 50][i] &&
+      !tiers.every((tier, i) => Array.isArray(tier) && [[5], [10], [20, 25], [50]][i].includes(tier[0]) &&
         Array.isArray(tier[1]) && tier[1].length === sizes.length &&
         tier[1].every((price) => Number.isInteger(price) && price > 0))) {
     throw new Error('Serverový ceník potisku chybí nebo má neplatná pásma.');

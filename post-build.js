@@ -59,7 +59,7 @@ const ex10 = price(1, 0) + price(1, 1);
 
 const faq = [
   ['Kolik stojí potisk jednoho místa na triku?', `Potisk 10 × 10 cm stojí od ${kc(small50)} za kus při 50 a více stejných potiscích, při 5–9 kusech ${kc(small5)}. Větší motiv A4 vychází na ${kc(a4_5)} při 5–9 kusech a motiv A3 na ${kc(a3_5)}. Ceny jsou bez DPH.`],
-  ['Počítá se cena potisku podle počtu kusů, nebo podle počtu stejných potisků?', 'Podle počtu stejných potisků v celé zakázce. Pokud potisknete stejným logem 35 kusů různých modelů, použije se pásmo 20–49 ks. Každé místo potisku (hruď, záda, rukáv) se počítá zvlášť.'],
+  ['Počítá se cena potisku podle počtu kusů, nebo podle počtu stejných potisků?', `Podle počtu stejných potisků v celé zakázce. Pokud potisknete stejným logem 35 kusů různých modelů, použije se pásmo ${pt.rows[2].range} ks. Každé místo potisku (hruď, záda, rukáv) se počítá zvlášť.`],
   ['Kolik stojí grafická příprava?', 'Drobná grafická podpora je v ceně: logo zkontrolujeme, připravíme pro tisk a pošleme náhled ke schválení. Větší úpravy nebo překreslení loga naceníme předem.'],
   ['Od kolika kusů potisk děláte?', 'Od 5 kusů od každého modelu a barvy, velikosti lze libovolně kombinovat. Pro zakázky od 100 kusů připravíme individuální nabídku.'],
 ];
@@ -72,7 +72,7 @@ const body = `<nav class="bc" aria-label="Drobečková navigace"><a href="${BASE
 
 <h2>Ceny za jeden potisk podle velikosti a množství</h2>
 ${tab}
-<p class="note">Maximální šířka potisku je 28,5 cm. Pro 100 a více kusů a pro firmy (B2B) potisk naceníme na míru. Ceny jsou orientační, přesnou cenu potvrdíme v nabídce.</p>
+<p class="note">Maximální šířka potisku je 28,5 cm. Pro 100 a více kusů potisk naceníme na míru. Ceník platí stejně pro firmy i jednotlivce. Ceny jsou orientační, přesnou cenu potvrdíme v nabídce.</p>
 
 <h2>Jak se cena skládá</h2>
 <ul>
