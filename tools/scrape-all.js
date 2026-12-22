@@ -90,7 +90,7 @@ async function loadCatalog() {
             name: [...title.childNodes].filter((x) => x.nodeType === 3).map((x) => x.textContent).join('').trim(),
             sub: small ? small.textContent.trim() : '',
             comp: q('.mmc-comp'), ddesc: q('.mmc-ddesc'), specp: q('.mmc-specp'), spec,
-            colors: [...ov.querySelectorAll('.mmc-sw button')].map((x) => ({ name: x.title, bg: x.style.backgroundColor })),
+            colors: [...ov.querySelectorAll('.mmc-sw button')].map((x) => ({ name: x.title, bg: x.style.backgroundImage.includes('135deg') ? x.style.backgroundImage : x.style.backgroundColor })),
             img: (document.getElementById('mmc-mimg') || {}).src || '',
             thumbs: [...ov.querySelectorAll('.mmc-gth img')].map((x) => x.src),
             text: ov.innerText,
