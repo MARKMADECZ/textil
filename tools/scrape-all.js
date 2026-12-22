@@ -26,7 +26,15 @@ async function loadCatalog() {
 }
 
 (async () => {
-  const cat = await loadCatalog();
+  // GitHub API bez přihlášení má společný limit pro celý stroj sestavení; 22. 12. 2026 na tom sestavení spadlo po 2 s → zkusit znovu
+  let cat;
+  for (let n = 1; !cat; n++) {
+    try { cat = await loadCatalog(); } catch (e) {
+      console.log(`seznam modelů, pokus ${n}: ${e.message}`);
+      if (n >= 8) throw e;
+      await sleep(120000);
+    }
+  }
   const meta = new Map(cat.map((m) => [m.i, { cat: m.c, tags: m.k || [] }]));
   const done = new Set();
   if (fs.existsSync(OUTF)) for (const l of fs.readFileSync(OUTF, 'utf8').split('\n')) { if (l.trim()) { try { done.add(JSON.parse(l).id); } catch (e) {} } }
