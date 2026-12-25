@@ -300,7 +300,7 @@ function breadcrumbs(items) {
 
 const card = (p) => {
   const t5 = p.x.tiers[0];
-  return `<li class="card"><a href="${p.path}"><div class="pic"><img src="${p.thumbs[0] || p.img}" alt="${esc(p.full + ' – ' + p.type)}" width="400" height="400" loading="lazy"></div><div class="t"><b>${esc(p.name)}</b><span>${esc(p.brand)} · ${esc(p.sub)}</span><br><span>${t5 ? (p.noPrint ? 'bez potisku, od ' : 'textil od ') + kc(t5.net) : ''}</span></div></a></li>`;
+  return `<li class="card"><a href="${p.path}"><div class="pic"><img src="${p.thumbs[0] || p.img}" alt="${esc(p.full + ' – ' + p.type)}" width="400" height="400" loading="lazy"></div><div class="t"><b>${esc(p.name)}</b><span>${esc(p.brand)} · ${esc(p.sub)}</span><br><span>${t5 ? (p.soldOut ? 'teď vyprodáno, ' : '') + (p.noPrint ? 'bez potisku, od ' : 'textil od ') + kc(t5.net) : ''}</span></div></a></li>`;
 };
 
 function productPage(p, all) {
@@ -372,7 +372,7 @@ function productPage(p, all) {
         // ceny s DPH (zákazník je v Googlu porovnává s DPH); obě hodnoty jsou vidět v tabulce „Cena textilu podle množství“
         '@type': 'AggregateOffer', priceCurrency: 'CZK', lowPrice: tMinGross, highPrice: t5.gross, offerCount: t.length,
         priceSpecification: { '@type': 'PriceSpecification', priceCurrency: 'CZK', minPrice: tMinGross, maxPrice: t5.gross, valueAddedTaxIncluded: true },
-        itemCondition: 'https://schema.org/NewCondition', availability: 'https://schema.org/InStock', url: p.url,
+        itemCondition: 'https://schema.org/NewCondition', availability: 'https://schema.org/' + (p.soldOut ? 'OutOfStock' : 'InStock'), url: p.url,
         seller: { '@type': 'Organization', name: 'Markmade', legalName: 'Mark made agency s.r.o.', url: MAIN + '/' },
       } : undefined,
     },
@@ -393,11 +393,11 @@ function productPage(p, all) {
 </div>
 <div>
 <h1>${esc(cap(p.type))} ${esc(p.full)}${p.noPrint ? '' : ' s potiskem od 10 kusů'}</h1>
-<p><span class="badge">${esc(p.brand)}</span><span class="badge">kód ${esc(p.id)}</span>${g && GRAM_CATS.has(p.cat) ? `<span class="badge">${g} g/m²</span>` : ''}<span class="badge">${p.colors.length} ${plural(p.colors.length, 'barva', 'barvy', 'barev')}</span>${p.noPrint ? '<span class="badge">bez potisku</span>' : ''}</p>
+<p><span class="badge">${esc(p.brand)}</span><span class="badge">kód ${esc(p.id)}</span>${g && GRAM_CATS.has(p.cat) ? `<span class="badge">${g} g/m²</span>` : ''}<span class="badge">${p.colors.length} ${plural(p.colors.length, 'barva', 'barvy', 'barev')}</span>${p.noPrint ? '<span class="badge">bez potisku</span>' : ''}${p.soldOut ? '<span class="badge">teď vyprodáno</span>' : ''}</p>
 ${t5 ? `<p class="price">od ${kc(t5.net)} <small>za kus textilu bez DPH při odběru ${t5.from}–${t5.to} ks</small></p>` : ''}
 ${intro(p).map((s) => `<p>${esc(s)}</p>`).join('\n')}
 ${use ? `<p>${esc(use)}</p>` : ''}
-<p><a class="btn" href="${p.catalogUrl}">Vybrat barvy a poptat v katalogu</a><a class="btn alt" href="${MAIN}/kontakt/">Nezávazná poptávka</a></p>
+${p.soldOut ? '<p><b>Tento model je u dodavatele teď vyprodaný.</b> V katalogu najdete podobné modely skladem, nebo nám napište a poradíme vám s náhradou.</p>\n' : ''}<p><a class="btn" href="${p.catalogUrl}">${p.soldOut ? 'Zobrazit podobné modely v katalogu' : 'Vybrat barvy a poptat v katalogu'}</a><a class="btn alt" href="${MAIN}/kontakt/">Nezávazná poptávka</a></p>
 <p class="note">Cena textilu je uvedena od nejlevnější barvy a platí za kus bez DPH a bez potisku. Přesnou cenu podle barvy a velikostí vidíte v online katalogu. Zakázky realizujeme od 10 kusů celkem (nejméně 1 500 Kč bez DPH), modely, barvy i velikosti lze libovolně kombinovat.</p>
 </div>
 </div>
@@ -483,7 +483,7 @@ function write(rel, content) {
   if (!sp && process.env.REQUIRE_SERVER_PRICES) throw new Error('Chybí server-prices.json');
   const serverPrint = sp ? printTable(sp.print) : null;
   let spUsed = 0;
-  const built = raw.filter((r) => !NO_PRINT_CATS.has(r.cat)).map((r) => {
+  const built0 = raw.filter((r) => !NO_PRINT_CATS.has(r.cat)).map((r) => {
     const p = { ...r, sub: dropTechName(r.sub), specp: dropTech(r.specp) }; p.x = parse(r); p.ddesc = dropTech(p.ddesc); slugs(p);
     if (serverPrint) applyPrintPrices(p.x, serverPrint);
     const fc = fixCat(p);
@@ -491,6 +491,9 @@ function write(rel, content) {
     // jen když server model zná a řekne, že se nepotiskuje; neznámý údaj web nemění
     p.noPrint = !!(sp && sp.methods && sp.methods[p.id] === '');
     const pk = sp && sp.models[p.id];
+    p.soldOut = !!(sp && sp.sold && sp.sold.includes(p.id));
+    // vyprodaný model katalog ukazuje bez ceníku množství; cenu zná server, stránka proto nesmí zmizet jako „už nenabízíme“ (25. 12. 2026)
+    if (pk && !p.x.tiers.length) p.x.tiers = sp.tiers.map((from, k) => ({ from, to: (sp.tiers[k + 1] || 100) - 1, net: pk[k], gross: Math.ceil(pk[k] * 1.21 - 1e-9), from_: true })).filter((x) => x.net > 0);
     if (pk && p.x.tiers.length) {
       for (const t of p.x.tiers) {
         const k = sp.tiers.indexOf(t.from);
@@ -499,7 +502,10 @@ function write(rel, content) {
       spUsed++;
     }
     return p;
-  }).filter((p) => p.x.tiers.length && !isCanis(p.id));   // CANIS tu zatím stránky nemá (dřív se poznalo podle technologií, které katalog od 11/2026 neuvádí)
+  });
+  const gone = built0.filter((p) => !p.x.tiers.length && !isCanis(p.id));
+  if (gone.length) console.log(`bez ceny, stránka se nevytvoří: ${gone.length} (${gone.slice(0, 12).map((p) => p.id).join(', ')})`);
+  const built = built0.filter((p) => p.x.tiers.length && !isCanis(p.id));   // CANIS tu zatím stránky nemá (dřív se poznalo podle technologií, které katalog od 11/2026 neuvádí)
   console.log(`bez potisku podle katalogu: ${built.filter((p) => p.noPrint).length} modelů`);
   if (sp) console.log(`ceny ze serveru (revize ${String(sp.revision).slice(0, 12)}): ${spUsed} modelů`);
   // slabé stránky (bez fotky nebo bez barev): vygenerují se s noindex, ale nejsou v sitemapě ani ve výpisech

@@ -50,9 +50,13 @@ async function loadCatalog() {
     await sleep(2500);
   };
   await open();
-  const failed = [];
+  // model, který se nenačetl (např. restart serveru), dostane po ostatních ještě dvě kola; jinak by web tvrdil „už nenabízíme“ (25. 12. 2026)
+  let failed = [];
   let n = 0;
-  for (const id of todo) {
+  for (let round = 0, queue = todo; round < 3 && queue.length; round++, queue = failed) {
+  if (round) { console.log(`opakuji nenačtené (${queue.length}), kolo ${round}`); await sleep(20000); await open(); }
+  failed = [];
+  for (const id of queue) {
     if (n && n % 250 === 0) await open();
     n++;
     let d = null;
@@ -105,6 +109,7 @@ async function loadCatalog() {
     d.id = id; d.cat = meta.get(id).cat; d.tags = meta.get(id).tags;
     fs.appendFileSync(OUTF, JSON.stringify(d) + '\n', 'utf8');
     if (n % 50 === 0) console.log(`  ${n}/${todo.length} ${new Date().toLocaleTimeString()}`);
+  }
   }
   console.log('hotovo; přeskočeno:', failed.join(','));
   await b.close();
