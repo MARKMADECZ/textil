@@ -29,6 +29,14 @@ const CATS = {
 // u CANIS se vynechají i modely bez potisku v textilních kategoriích (ponožky, prádlo, certifikované ochranné oděvy).
 const NO_PRINT_CATS = new Set(['Rukavice', 'Obuv', 'Ochranné pomůcky']);
 const isCanis = (id) => /^\d{4}-\d{3}$/.test(String(id || ''));
+// Zboží, které podle katalogu nepotiskujeme (ručníky, deky, deštníky, Sherpa…; údaj ze serveru, 25. 12. 2026): stránka zůstává, ale potisk neslibuje.
+const NO_PRINT_TEXT = 'Tento model standardně nepotiskujeme.';
+const NO_PRINT_HELP = 'Napište nám na info@markmade.cz nebo zavolejte na +420 608 505 181 a poradíme vám s alternativou, kterou potisknout jde.';
+// přehled slibuje potisk v nadpisu jen tehdy, když jde potisknout aspoň polovina jeho modelů
+const mostlyPrint = (items) => items.filter((p) => !p.noPrint).length * 2 >= items.length;
+const dropPrint = (s) => s.replace(' s potiskem', '');
+const someNoPrint = (items) => items.some((p) => p.noPrint);
+const noPrintNote = (items) => (!someNoPrint(items) ? '' : items.every((p) => p.noPrint) ? ' Zboží v tomto přehledu standardně nepotiskujeme, dodáváme ho bez potisku.' : ' Modely, které standardně nepotiskujeme, mají v přehledu poznámku „bez potisku“.');
 // odkazy z produktu na související stránky hlavního webu (podle kategorie a použití); ceník a technologie u všech
 const MAIN_LINKS = {
   'Trička': [['firemni-tricka-s-logem', 'Firemní trička s logem'], ['merch-na-zakazku', 'Merch na zakázku'], ['tridni-mikiny-a-tricka', 'Třídní trička']],
@@ -177,7 +185,7 @@ function intro(p) {
   const mat = (p.spec['Materiál'] || '').replace(/\s*%/g, ' %').replace(/\s+/g, ' ');
   const weight = g ? (g < 140 ? 'lehčím materiálům' : g < 175 ? 'středně silným materiálům' : g < 230 ? 'silnějším materiálům' : 'těžkým materiálům') : '';
   const bits = [];
-  bits.push(`${cap(p.type)} ${p.full} (kód ${p.id}) ${mat ? 'z materiálu ' + lcFirst(mat) : 'je vhodný textil k potisku'}${g ? ` s gramáží ${g} g/m²` : ''}${p.colors.length ? `, k dispozici ${vePred(p.colors.length)} ${p.colors.length} ${plural(p.colors.length, 'barvě', 'barvách', 'barvách')}` : ''}${p.x.sizes ? ` a velikostech ${p.x.sizes}` : ''}.`);
+  bits.push(`${cap(p.type)} ${p.full} (kód ${p.id}) ${mat ? 'z materiálu ' + lcFirst(mat) : p.noPrint ? '' : 'je vhodný textil k potisku'}${g ? ` s gramáží ${g} g/m²` : ''}${p.colors.length ? `, k dispozici ${vePred(p.colors.length)} ${p.colors.length} ${plural(p.colors.length, 'barvě', 'barvách', 'barvách')}` : ''}${p.x.sizes ? ` a velikostech ${p.x.sizes}` : ''}.`.replace(/ +(?=[ ,.])/g, ''));
   const useMap = {
     'Trička': g < 160 ? 'Hodí se na akce, do kanceláře i jako týmové nebo reklamní tričko.' : 'Odolá častému praní, takže se hodí i na pracovní a každodenní nošení.',
     'Mikiny': 'Hodí se jako týmová, firemní nebo školní mikina na chladnější měsíce.',
@@ -195,7 +203,8 @@ function intro(p) {
     bits.push(useMap[cat]);
   }
   if ((p.tags || []).includes('u:pra')) bits.push('Model je určený do provozu, kde se oblečení často nosí a pere.');
-  if (p.x.techs) bits.push(`Potisk provádíme ve vlastní dílně technologií: ${p.x.techs.replace(/, /g, ', ')}. Pomůžeme vybrat tu nejvhodnější pro váš motiv a počet kusů.`);
+  if (p.noPrint) bits.push(`${NO_PRINT_TEXT} Dodáme ho bez potisku, samostatně nebo společně s potištěným textilem.`);
+  else if (p.x.techs) bits.push(`Potisk provádíme ve vlastní dílně technologií: ${p.x.techs.replace(/, /g, ', ')}. Pomůžeme vybrat tu nejvhodnější pro váš motiv a počet kusů.`);
   return bits;
 }
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
@@ -304,7 +313,7 @@ function breadcrumbs(items) {
 
 const card = (p) => {
   const t5 = p.x.tiers[0];
-  return `<li class="card"><a href="${p.path}"><div class="pic"><img src="${p.thumbs[0] || p.img}" alt="${esc(p.full + ' – ' + p.type)}" width="400" height="400" loading="lazy"></div><div class="t"><b>${esc(p.name)}</b><span>${esc(p.brand)} · ${esc(p.sub)}</span><br><span>${t5 ? 'textil od ' + kc(t5.net) : ''}</span></div></a></li>`;
+  return `<li class="card"><a href="${p.path}"><div class="pic"><img src="${p.thumbs[0] || p.img}" alt="${esc(p.full + ' – ' + p.type)}" width="400" height="400" loading="lazy"></div><div class="t"><b>${esc(p.name)}</b><span>${esc(p.brand)} · ${esc(p.sub)}</span><br><span>${t5 ? (p.noPrint ? 'bez potisku, od ' : 'textil od ') + kc(t5.net) : ''}</span></div></a></li>`;
 };
 
 function productPage(p, all) {
@@ -314,17 +323,17 @@ function productPage(p, all) {
   const printMin = p.x.print.rows.length ? Math.min(...p.x.print.rows.map((r) => r.vals[0])) : null;
   // stejný název u víc modelů (Classic 101 / 1E1) → kód modelu hned za názvem, délka se hlídá i s kódem (6. 11. 2026)
   const nm = DUP_NAMES.has(p.full + ' – ' + p.type) ? `${p.full} ${p.id}` : p.full;
-  let title = [
+  let title = (p.noPrint ? [`${cap(p.type)} ${nm} | Markmade`] : [
     `${cap(p.type)} ${nm} s potiskem od 10 ks | Markmade`,
     `${cap(p.type)} ${nm} s potiskem | Markmade`,
     `${cap(p.type)} ${nm} | Markmade`,
     `${nm} s potiskem od 10 ks | Markmade`,
     `${nm} s potiskem | Markmade`,
-  ].find((x) => x.length <= 62) || `${nm} | Markmade`;
+  ]).find((x) => x.length <= 62) || `${nm} | Markmade`;
   if (USED_TITLES.has(title)) title = title.replace(' | Markmade', ` ${p.id} | Markmade`);
   USED_TITLES.add(title);
   const g = gramNum(p);
-  const descParts = [`${cap(p.type)} ${p.full}`, [g && GRAM_CATS.has(p.cat) ? g + ' g/m²' : '', (p.spec['Materiál'] || '')].filter(Boolean).join(', '), p.colors.length + ' ' + plural(p.colors.length, 'barva', 'barvy', 'barev'), t5 ? `textil od ${kc(t5.net)} bez DPH` : '', printMin ? `potisk od ${kc(printMin)}` : '', 'od 10 ks, vlastní dílna'];
+  const descParts = [`${cap(p.type)} ${p.full}`, [g && GRAM_CATS.has(p.cat) ? g + ' g/m²' : '', (p.spec['Materiál'] || '')].filter(Boolean).join(', '), p.colors.length + ' ' + plural(p.colors.length, 'barva', 'barvy', 'barev'), t5 ? `textil od ${kc(t5.net)} bez DPH` : '', p.noPrint ? 'dodáváme bez potisku' : printMin ? `potisk od ${kc(printMin)}` : '', p.noPrint ? 'od 10 ks celkem' : 'od 10 ks, vlastní dílna'];
   const desc = trunc(descParts.filter(Boolean).join(' · ') + '.', 158);
   const c = CATS[p.cat];
   const bc = breadcrumbs([
@@ -333,21 +342,23 @@ function productPage(p, all) {
     { name: p.brand, url: `${BASE}/${p.catSlug}/${p.brandSlug}/` },
     { name: p.full, url: p.url },
   ]);
-  const ex = exampleRows(p);
+  const ex = p.noPrint ? [] : exampleRows(p);
   const exHasBack = ex.length && ex[0].p2 != null;
   const a4i = p.x.print.cols.findIndex((c2) => /A4/.test(c2));
   const related = similar(p, all);
   const imgs = [p.img, ...p.thumbs.slice(1).map((u) => u.replace('~w400', '~w800'))].filter(Boolean);
-  const advice = techAdvice(p);
+  const advice = p.noPrint ? '' : techAdvice(p);
   const use = useSentence(p);
   const exAt = (q) => ex.find((r) => r.q === q);
   const priceFaq = exAt(10) && exAt(50) ? `Při 10 kusech vychází kus s potiskem na ${kc(exAt(10).per)}, při 50 kusech na ${kc(exAt(50).per)} bez DPH (textil v nejlevnější barvě, potisk ${p.x.print.cols[0] || 'loga'}${exHasBack ? ` a ${p.x.print.cols[a4i]} na zádech` : ''}). Přesnou cenu podle barvy a velikostí ukáže online katalog.` : '';
   const faqs = [
-    [`Od kolika kusů ${p.full} s potiskem vyrobíte?`, 'Od 10 kusů celkem a zároveň od 1 500 Kč bez DPH za textil s potiskem. Modely, barvy i velikosti můžete libovolně kombinovat, od jednoho modelu stačí 1 kus.'],
-    [`Jaký potisk je na ${p.full} nejlepší?`, `${advice || (p.x.techs ? `Tento model je vhodný pro: ${p.x.techs}.` : '')} Nejvhodnější technologii doporučíme podle motivu a počtu kusů.`.trim()],
+    p.noPrint ? [`Od kolika kusů ${p.full} dodáte?`, 'Od 10 kusů celkem a zároveň od 1 500 Kč bez DPH za celou objednávku. Modely, barvy i velikosti můžete libovolně kombinovat, od jednoho modelu stačí 1 kus.']
+      : [`Od kolika kusů ${p.full} s potiskem vyrobíte?`, 'Od 10 kusů celkem a zároveň od 1 500 Kč bez DPH za textil s potiskem. Modely, barvy i velikosti můžete libovolně kombinovat, od jednoho modelu stačí 1 kus.'],
+    p.noPrint ? [`Potisknete ${p.full}?`, `${NO_PRINT_TEXT} ${NO_PRINT_HELP}`]
+      : [`Jaký potisk je na ${p.full} nejlepší?`, `${advice || (p.x.techs ? `Tento model je vhodný pro: ${p.x.techs}.` : '')} Nejvhodnější technologii doporučíme podle motivu a počtu kusů.`.trim()],
     priceFaq ? [`Kolik stojí ${p.full} s potiskem?`, priceFaq] : null,
     p.x.sizes ? [`V jakých velikostech je ${p.full}?`, `Ve velikostech ${p.x.sizes}. Do nejmenší objednávky 10 kusů se počítá všechen textil dohromady.`] : null,
-    ['Jsou ceny konečné?', 'Ceny jsou orientační. Přesnou cenu včetně potisku a termínu potvrdíme v nezávazné nabídce, obvykle do 24 hodin.'],
+    ['Jsou ceny konečné?', 'Ceny jsou orientační. ' + (p.noPrint ? 'Přesnou cenu a termín' : 'Přesnou cenu včetně potisku a termínu') + ' potvrdíme v nezávazné nabídce, obvykle do 24 hodin.'],
   ].filter(Boolean);
 
   const ld = [
@@ -396,8 +407,8 @@ function productPage(p, all) {
 <div class="th">${p.thumbs.slice(0, 5).map((u, i) => `<img src="${esc(u)}" alt="${esc(p.full)} – fotka ${i + 1}" width="72" height="72" loading="lazy">`).join('')}</div>
 </div>
 <div>
-<h1>${esc(cap(p.type))} ${esc(p.full)} s potiskem od 10 kusů</h1>
-<p><span class="badge">${esc(p.brand)}</span><span class="badge">kód ${esc(p.id)}</span>${g && GRAM_CATS.has(p.cat) ? `<span class="badge">${g} g/m²</span>` : ''}<span class="badge">${p.colors.length} ${plural(p.colors.length, 'barva', 'barvy', 'barev')}</span></p>
+<h1>${esc(cap(p.type))} ${esc(p.full)}${p.noPrint ? '' : ' s potiskem od 10 kusů'}</h1>
+<p><span class="badge">${esc(p.brand)}</span><span class="badge">kód ${esc(p.id)}</span>${g && GRAM_CATS.has(p.cat) ? `<span class="badge">${g} g/m²</span>` : ''}<span class="badge">${p.colors.length} ${plural(p.colors.length, 'barva', 'barvy', 'barev')}</span>${p.noPrint ? '<span class="badge">bez potisku</span>' : ''}</p>
 ${t5 ? `<p class="price">od ${kc(t5.net)} <small>za kus textilu bez DPH při odběru ${t5.from}–${t5.to} ks</small></p>` : ''}
 ${intro(p).map((s) => `<p>${esc(s)}</p>`).join('\n')}
 ${use ? `<p>${esc(use)}</p>` : ''}
@@ -424,19 +435,21 @@ ${exTable ? `<h2>Orientační cena hotového kusu s potiskem</h2>
 <p>Příklad: ${esc(p.full)} s jedním potiskem ${esc(p.x.print.cols[0] || '')}${exHasBack ? ` a jedním potiskem ${esc(p.x.print.cols[a4i])} na zádech` : ''}. Ceny za kus bez DPH, potisk se počítá podle počtu stejných aplikací.</p>
 ${exTable}` : ''}
 
-${(placeList || printTable) ? `<h2>Ceník potisku</h2>
+${p.noPrint ? `<h2>Potisk</h2>
+<p>${NO_PRINT_TEXT} ${NO_PRINT_HELP}</p>` : `${(placeList || printTable) ? `<h2>Ceník potisku</h2>
 ${placeList ? `<h3>Možná umístění</h3>${placeList}` : ''}
 ${printTable}` : `<h2>Potisk</h2>
 <p>Cenu potisku pro tento model potvrdíme v nezávazné nabídce. Potisk provádíme ve vlastní dílně od 10 kusů.</p>`}
-<p class="note">Drobná grafická podpora je v ceně. Ceník platí stejně pro firmy i jednotlivce, od 100 kusů potisk naceníme na míru.</p>
+<p class="note">Drobná grafická podpora je v ceně. Ceník platí stejně pro firmy i jednotlivce, od 100 kusů potisk naceníme na míru.</p>`}
 
 <h2>Časté dotazy k ${esc(p.full)}</h2>
 ${faqs.map(([qq, a]) => `<details><summary>${esc(qq)}</summary><p>${esc(a)}</p></details>`).join('\n')}
 
 ${related.length ? `<h2>Podobné modely</h2><ul class="cards">${related.map(card).join('')}</ul>` : ''}
-<p><a href="/${p.catSlug}/">Všechny modely: ${esc(c.noun)}</a> · <a href="/${p.catSlug}/${p.brandSlug}/">${esc(c.name)} ${esc(p.brand)}</a>${c.main ? ` · <a href="${c.main}">Více o potisku: ${esc(c.noun)}</a>` : ''} · <a href="${c.catalog}">Celá kategorie v online katalogu</a></p>
-<h2>Inspirace a rady</h2>
-<p>${mainLinks(p)}</p>`;
+<p><a href="/${p.catSlug}/">Všechny modely: ${esc(c.noun)}</a> · <a href="/${p.catSlug}/${p.brandSlug}/">${esc(c.name)} ${esc(p.brand)}</a>${c.main && !p.noPrint ? ` · <a href="${c.main}">Více o potisku: ${esc(c.noun)}</a>` : ''} · <a href="${c.catalog}">Celá kategorie v online katalogu</a></p>
+${p.noPrint ? `<h2>Hledáte textil k potisku?</h2>
+<p><a href="/tricka/">Trička</a> · <a href="/mikiny/">Mikiny</a> · <a href="/polokosile/">Polokošile</a> · <a href="/tasky/">Tašky</a> · <a href="/cepice/">Čepice a kšiltovky</a></p>` : `<h2>Inspirace a rady</h2>
+<p>${mainLinks(p)}</p>`}`;
 
   // FAQ ld – stejné otázky jako na stránce
   ld.push({
@@ -493,6 +506,8 @@ function write(rel, content) {
     if (serverPrint) applyPrintPrices(p.x, serverPrint);
     const fc = fixCat(p);
     if (fc) { const old = p.path; p.cat = fc; slugs(p); MOVED.push([old, p.url]); }
+    // jen když server model zná a řekne, že se nepotiskuje; neznámý údaj web nemění
+    p.noPrint = !!(sp && sp.methods && sp.methods[p.id] === '');
     const pk = sp && sp.models[p.id];
     if (pk && p.x.tiers.length) {
       for (const t of p.x.tiers) {
@@ -503,6 +518,7 @@ function write(rel, content) {
     }
     return p;
   }).filter((p) => p.x.tiers.length && !(isCanis(p.id) && !p.x.techs));
+  console.log(`bez potisku podle katalogu: ${built.filter((p) => p.noPrint).length} modelů`);
   if (sp) console.log(`ceny ze serveru (revize ${String(sp.revision).slice(0, 12)}): ${spUsed} modelů`);
   // slabé stránky (bez fotky nebo bez barev): vygenerují se s noindex, ale nejsou v sitemapě ani ve výpisech
   for (const p of built) p.weak = !p.img || !(p.colors || []).length;
@@ -524,23 +540,25 @@ function write(rel, content) {
   for (const [key, c] of Object.entries(CATS)) {
     const items = all.filter((p) => p.cat === key);
     if (!items.length) continue;
+    const h1 = mostlyPrint(items) ? c.h1 : dropPrint(c.h1), some = someNoPrint(items), print = mostlyPrint(items);
+    c.shown = h1;
     const brands = [...new Set(items.map((p) => p.brand))];
     const brandLinks = `<p>${brands.map((b) => `<a class="badge" href="/${c.slug}/${slugify(b)}/">${esc(b)} (${items.filter((p) => p.brand === b).length})</a>`).join('')}</p>`;
     urls.push(...writeList(`/${c.slug}/`, {
-      title: `${c.h1} od 10 kusů | Markmade`,
-      desc: trunc(`${c.h1} od 10 kusů. ${items.length} modelů, ceny textilu i potisku u každého. Sítotisk, DTF i DTG z vlastní dílny.`, 158),
-      h1: c.h1,
-      introHtml: `<p>Vyberte si ${esc(c.noun)} z nabídky značek ${esc(brands.join(', '))}. U každého modelu najdete parametry, barvy, ceny textilu podle množství i ceník potisku. Zakázky realizujeme od 10 kusů ve vlastní tiskové výrobě.</p><p>${c.main ? `<a href="${c.main}">Více o potisku: ${esc(c.noun)}</a> · ` : ''}<a href="${c.catalog}">Celá kategorie v online katalogu s filtry</a></p>`,
+      title: `${h1} od 10 kusů | Markmade`,
+      desc: trunc(`${h1} od 10 kusů. ${items.length} modelů, ${print ? `ceny textilu i potisku${some ? '' : ' u každého'}. Sítotisk, DTF i DTG z vlastní dílny.` : `ceny podle množství u každého. ${items.every((p) => p.noPrint) ? 'Dodáváme je' : 'Většinu dodáváme'} bez potisku jako doplněk k potištěnému textilu.`}`, 158),
+      h1,
+      introHtml: `<p>Vyberte si ${esc(c.noun)} z nabídky značek ${esc(brands.join(', '))}. U každého modelu najdete parametry, barvy${print ? ', ' : ' '}${print ? 'ceny textilu podle množství i ceník potisku' : 'a ceny podle množství'}. ${print ? 'Zakázky realizujeme od 10 kusů ve vlastní tiskové výrobě.' : 'Objednáte od 10 kusů celkem.'}${noPrintNote(items)}</p><p>${c.main ? `<a href="${c.main}">Více o potisku: ${esc(c.noun)}</a> · ` : ''}<a href="${c.catalog}">Celá kategorie v online katalogu s filtry</a></p>`,
       extraHtml: `<h2>Značky</h2>${brandLinks}<h2>Modely</h2>`,
       crumbs: [{ name: 'Katalog textilu', url: BASE + '/' }, { name: c.name, url: `${BASE}/${c.slug}/` }], items,
     }, '0.9'));
     for (const b of brands) {
-      const bi = items.filter((p) => p.brand === b);
+      const bi = items.filter((p) => p.brand === b), bp = mostlyPrint(bi), sp1 = bp ? ' s potiskem' : '';
       urls.push(...writeList(`/${c.slug}/${slugify(b)}/`, {
-        title: [`${c.name} ${b} s potiskem od 10 kusů | Markmade`, `${c.name} ${b} s potiskem | Markmade`, `${c.name} ${b} | Markmade`].find((x) => x.length <= 62),
-        desc: trunc(`${c.name} značky ${b} s potiskem od 10 kusů. ${bi.length} ${plural(bi.length, 'model', 'modely', 'modelů')}, ceny textilu i potisku hned. Sítotisk, DTF a DTG z vlastní dílny.`, 158),
-        h1: `${c.name} ${b} s potiskem`,
-        introHtml: `<p>Nabízíme ${bi.length} ${plural(bi.length, 'model', 'modely', 'modelů')} značky ${esc(b)} v kategorii ${esc(c.name.toLowerCase())}. Vyberte si a zjistěte cenu textilu podle množství i cenu potisku.</p>${BRAND_PAGES[b] ? `<p><a href="${MAIN}/${BRAND_PAGES[b]}/">Vše o textilu ${esc(b)} s potiskem</a>${c.main ? ` · <a href="${c.main}">Více o potisku: ${esc(c.noun)}</a>` : ''}</p>` : ''}`,
+        title: [`${c.name} ${b}${sp1} od 10 kusů | Markmade`, `${c.name} ${b}${sp1} | Markmade`, `${c.name} ${b} | Markmade`].find((x) => x.length <= 62),
+        desc: trunc(`${c.name} značky ${b}${sp1} od 10 kusů. ${bi.length} ${plural(bi.length, 'model', 'modely', 'modelů')}, ${bp ? 'ceny textilu i potisku hned. Sítotisk, DTF a DTG z vlastní dílny.' : 'ceny podle množství hned. Dodáváme bez potisku jako doplněk k potištěnému textilu.'}`, 158),
+        h1: `${c.name} ${b}${sp1}`,
+        introHtml: `<p>Nabízíme ${bi.length} ${plural(bi.length, 'model', 'modely', 'modelů')} značky ${esc(b)} v kategorii ${esc(c.name.toLowerCase())}. Vyberte si a zjistěte cenu textilu podle množství${bp ? ' i cenu potisku' : ''}.${noPrintNote(bi)}</p>${BRAND_PAGES[b] ? `<p><a href="${MAIN}/${BRAND_PAGES[b]}/">Vše o textilu ${esc(b)} s potiskem</a>${c.main ? ` · <a href="${c.main}">Více o potisku: ${esc(c.noun)}</a>` : ''}</p>` : ''}`,
         crumbs: [{ name: 'Katalog textilu', url: BASE + '/' }, { name: c.name, url: `${BASE}/${c.slug}/` }, { name: b, url: `${BASE}/${c.slug}/${slugify(b)}/` }], items: bi,
       }, '0.7'));
     }
@@ -553,9 +571,9 @@ function write(rel, content) {
     h.n = items.length;
     urls.push(...writeList(`/${h.slug}/`, {
       title: `${h.h1.replace(' a logem', '')} od 10 kusů | Markmade`.replace(/^(.{0,200})$/, '$1'),
-      desc: trunc(`${h.h1} od 10 kusů. ${items.length} modelů, ceny textilu i potisku u každého. Vlastní dílna: sítotisk, DTF a DTG.`, 158),
+      desc: trunc(`${h.h1} od 10 kusů. ${items.length} modelů, ceny textilu i potisku${someNoPrint(items) ? '' : ' u každého'}. Vlastní dílna: sítotisk, DTF a DTG.`, 158),
       h1: h.h1,
-      introHtml: `<p>${esc(h.intro)}</p><p>${h.main ? `<a href="${h.main}">Více o službě na hlavním webu</a> · ` : ''}<a href="${h.catalog}">Filtrovat v online katalogu</a></p>`,
+      introHtml: `<p>${esc(h.intro)}${noPrintNote(items)}</p><p>${h.main ? `<a href="${h.main}">Více o službě na hlavním webu</a> · ` : ''}<a href="${h.catalog}">Filtrovat v online katalogu</a></p>`,
       extraHtml: '<h2>Modely</h2>',
       crumbs: [{ name: 'Katalog textilu', url: BASE + '/' }, { name: h.name, url: `${BASE}/${h.slug}/` }], items,
     }, '0.8'));
@@ -564,7 +582,7 @@ function write(rel, content) {
   // úvodní stránka
   const catCards = Object.entries(CATS).map(([k, c]) => {
     const n = all.filter((p) => p.cat === k).length; const first = all.find((p) => p.cat === k);
-    return n ? `<li class="card"><a href="/${c.slug}/"><div class="pic"><img src="${first.thumbs[0] || first.img}" alt="${esc(c.h1)}" width="400" height="400" loading="lazy"></div><div class="t"><b>${esc(c.h1)}</b><span>${n} ${plural(n, 'model', 'modely', 'modelů')} v přehledu</span></div></a></li>` : '';
+    return n ? `<li class="card"><a href="/${c.slug}/"><div class="pic"><img src="${first.thumbs[0] || first.img}" alt="${esc(c.shown || c.h1)}" width="400" height="400" loading="lazy"></div><div class="t"><b>${esc(c.shown || c.h1)}</b><span>${n} ${plural(n, 'model', 'modely', 'modelů')} v přehledu</span></div></a></li>` : '';
   }).join('');
   const hb = breadcrumbs([{ name: 'Katalog textilu', url: BASE + '/' }]);
   write('index.html', layout({

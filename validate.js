@@ -15,6 +15,8 @@ for (const f of files) {
   (titles[t] = titles[t] || []).push(rel); (descs[d] = descs[d] || []).push(rel);
   for (const m of h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) { try { const j = JSON.parse(m[1]); ldN++; if (j['@type'] === 'Product' && (!j.description || !j.offers || !j.offers.priceSpecification)) probs.push('badLD Product bez popisu/ceny ' + rel); } catch (e) { probs.push('badLD ' + rel); } }
   if ((h.match(/<h1/g) || []).length !== 1) probs.push('h1 count ' + rel);
+  // model, který nepotiskujeme, nesmí potisk slibovat v titulku, nadpisu ani popisu (25. 12. 2026)
+  if (h.includes('<span class="badge">bez potisku</span>') && (/s potiskem/.test(t + (h.match(/<h1[^>]*>([^<]*)/) || [])[1]) || /potisk od/.test(d) || /Jaký potisk zvolit|>Ceník potisku<\/h2>|k potisku od 10/.test(h.slice(h.indexOf('<main'), h.indexOf('</main>'))))) probs.push('noprint ' + rel);
   for (const m of h.matchAll(/href="(\/[^"#?]*)"/g)) { const p = m[1]; if (p === '/style.css') continue; const fp = path.join(OUT, p, p.endsWith('/') ? 'index.html' : ''); if (!fs.existsSync(fp)) probs.push('broken ' + p + ' in ' + rel); }
 }
 console.log('pages', files.length, 'ldBlocks', ldN, 'title>70', longT, 'desc>165', longD, 'desc<60', shortD);
@@ -33,4 +35,4 @@ console.log('sitemap', locs.length, 'missing', miss.length, 'sitemap KB', Math.r
 const total = walk(OUT).reduce((a, f) => a + fs.statSync(f).size, 0);
 console.log('celkem MB', (total / 1048576).toFixed(1));
 console.log(probs.slice(0, 15).join('\n') || 'no problems');
-if (probs.some((p) => /^(badLD|broken|h1 count)/.test(p)) || miss.length) process.exit(1);
+if (probs.some((p) => /^(badLD|broken|h1 count|noprint)/.test(p)) || miss.length) process.exit(1);

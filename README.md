@@ -30,6 +30,12 @@ Plné sestavení (push, ruční spuštění, pondělí, změna modelů/potisku) 
 
 Ceny na webu se tím aktualizují samy do cca 5–15 minut po změně na serveru.
 
+## Zboží bez potisku
+
+Které modely potiskujeme, určuje katalog na serveru (pole `a` v /catalog/page → `methods` v server-prices.json). Model s prázdným údajem
+má stránku bez slibu potisku (titulek, nadpis, popis, dotazy, přehledy) a štítek „bez potisku“; `validate.js` to hlídá. Neznámý údaj nic nemění.
+Změna potisku modelu v katalogu vyvolá rychlou přestavbu webu (`tools/state.js`).
+
 ## Nastavení (jednorázově)
 
 - Settings → Pages → Source: **GitHub Actions**; Custom domain: `textil.markmade.cz`; zapnout Enforce HTTPS.
