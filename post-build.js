@@ -32,7 +32,7 @@ function printTable(r) {
   const t = r.text.replace(/[   ]/g, ' ');
   const pi = t.indexOf('Počet kusů');
   if (pi < 0) return null;
-  const end = t.indexOf('Firmám', pi);
+  const len = t.slice(pi).search(/U větších objednávek|Firmám/), end = len > 0 ? pi + len : -1;
   const seg = t.slice(pi, end > 0 ? end : pi + 1500);
   const cols = seg.split('\n')[0].split('\t').slice(1).map((s) => s.trim()).filter(Boolean);
   const rows = [];
@@ -62,7 +62,7 @@ const faq = [
   ['Počítá se cena potisku podle počtu kusů, nebo podle počtu stejných potisků?', `Podle počtu stejných potisků v celé zakázce. Pokud potisknete stejným logem 35 kusů různých modelů, použije se pásmo ${pt.rows[2].range} ks. Každé místo potisku (hruď, záda, rukáv) se počítá zvlášť.`],
   ['Kolik stojí grafická příprava?', 'Drobná grafická podpora je v ceně: logo zkontrolujeme a připravíme pro tisk. Větší úpravy nebo překreslení loga naceníme předem.'],
   ['Od kolika kusů potisk děláte?', 'Od 10 kusů celkem a zároveň od 1 500 Kč bez DPH za textil s potiskem. Modely, barvy i velikosti lze libovolně kombinovat. Pro zakázky od 100 kusů připravíme individuální nabídku.'],
-  ...(pt.small ? [['Kolik stojí potisk jmen a čísel na dresy?', `Na každém kusu je jiný motiv, proto platí cena za ${pt.small.range} ks: ${kc(pt.small.vals[1])} za jméno a číslo na zádech (A4) nebo ${kc(pt.small.vals[0])} za malé jméno do 10 × 10 cm. Ceny jsou za kus bez DPH. Seznam jmen a velikostí vložíte přímo v online katalogu.`]] : []),
+  ...(pt.small ? [['Kolik stojí potisk jmen a čísel na dresy?', `Jméno a číslo na zádech (A4) stojí ${kc(pt.small.vals[1])}, malé jméno do 10 × 10 cm ${kc(pt.small.vals[0])}. Ceny jsou za kus bez DPH. Seznam jmen a velikostí vložíte přímo v online katalogu.`]] : []),
 ];
 const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) };
 const crumbLd = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Katalog textilu', item: BASE + '/' }, { '@type': 'ListItem', position: 2, name: 'Ceník potisku', item: BASE + '/cenik-potisku/' }] };
@@ -73,7 +73,7 @@ const body = `<nav class="bc" aria-label="Drobečková navigace"><a href="${BASE
 
 <h2>Ceny za jeden potisk podle velikosti a množství</h2>
 ${tab}
-<p class="note">Maximální šířka potisku je 28,5 cm. Pro 100 a více kusů potisk naceníme na míru. Ceník platí stejně pro firmy i jednotlivce. Ceny jsou orientační, přesnou cenu potvrdíme v nabídce.</p>
+<p class="note">Maximální šířka potisku je 28,5 cm. Pro 100 a více kusů potisk naceníme na míru. U větších objednávek poskytujeme individuální B2B slevy. Ceny jsou orientační, přesnou cenu potvrdíme v nabídce.</p>
 
 <h2>Jak se cena skládá</h2>
 <ul>

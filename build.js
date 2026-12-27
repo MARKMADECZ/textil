@@ -121,7 +121,9 @@ function parse(r) {
   const print = { cols: [], rows: [] };
   const pi = t.indexOf('Počet kusů');
   if (pi >= 0) {
-    const seg = t.slice(pi, t.indexOf('Firmám', pi) > 0 ? t.indexOf('Firmám', pi) : pi + 1500);
+    // konec ceníku v detailu katalogu: od 27. 12. 2026 „U větších objednávek…“, dřív „Firmám…“
+    const end = t.slice(pi).search(/U větších objednávek|Firmám/);
+    const seg = t.slice(pi, end > 0 ? pi + end : pi + 1500);
     const hdr = seg.split('\n')[0].split('\t').slice(1).map((s) => s.trim()).filter(Boolean);
     print.cols = hdr;
     for (const m of seg.matchAll(/(\d+–\d+) ks\s*\t\s*\n?([\s\S]*?)(?=\n\d+–\d+ ks|\n\d+\+ ks|$)/g)) {
@@ -422,7 +424,7 @@ ${p.noPrint ? `<h2>Potisk</h2>
 ${placeList ? `<h3>Možná umístění</h3>${placeList}` : ''}
 ${printTable}` : `<h2>Potisk</h2>
 <p>Cenu potisku pro tento model potvrdíme v nezávazné nabídce. Potisk provádíme ve vlastní dílně od 10 kusů.</p>`}
-<p class="note">Drobná grafická podpora je v ceně. Ceník platí stejně pro firmy i jednotlivce, od 100 kusů potisk naceníme na míru.</p>`}
+<p class="note">Drobná grafická podpora je v ceně. U větších objednávek poskytujeme individuální B2B slevy, od 100 kusů potisk naceníme na míru.</p>`}
 
 <h2>Časté dotazy k ${esc(p.full)}</h2>
 ${faqs.map(([qq, a]) => `<details><summary>${esc(qq)}</summary><p>${esc(a)}</p></details>`).join('\n')}
